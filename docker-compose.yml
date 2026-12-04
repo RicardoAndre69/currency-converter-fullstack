@@ -1,5 +1,3 @@
-version: "3.9"
-
 services:
   backend:
     build: ./backend
@@ -9,13 +7,17 @@ services:
       - ./backend:/app
     environment:
       - PYTHONUNBUFFERED=1
+      - PORT=8000 # start.sh usa 10000 por padrão (Render)
 
   frontend:
     build: ./frontend
     ports:
       - "5173:5173"
     volumes:
-    - ./frontend:/app
-    - /app/node_modules
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      # Quem chama a API é o navegador, por isso localhost (e não "backend")
+      - VITE_API_URL=http://localhost:8000
     depends_on:
       - backend

@@ -82,7 +82,7 @@ def currencies():
 
     return {
         "currencies": [
-            {"code": code, "name": get_currency_name(code, locale="pt_BR")}
+            {"code": code, "name": get_currency_name(code, locale="en")}
             for code in codes
         ]
     }
@@ -96,7 +96,7 @@ def history(
     base, target = base.upper(), target.upper()
 
     if base == target:
-        raise HTTPException(status_code=400, detail="Escolha moedas diferentes")
+        raise HTTPException(status_code=400, detail="Base and target currencies must be different")
 
     end = date.today()
     start = end - timedelta(days=days)
@@ -105,12 +105,12 @@ def history(
         points = get_history(base, target, start, end)
     except requests.exceptions.RequestException as e:
         print(f"Error fetching history: {e}")
-        raise HTTPException(status_code=502, detail="Erro ao buscar histórico")
+        raise HTTPException(status_code=502, detail="Could not fetch exchange rate history")
 
     if points is None:
         raise HTTPException(
             status_code=404,
-            detail=f"Histórico indisponível para {base}/{target}",
+            detail=f"History not available for {base}/{target}",
         )
 
     return {"base": base, "target": target, "history": points}
@@ -121,6 +121,6 @@ def convert(req: ConversionRequest):
     if rate:
         # Arredondar o valor convertido para 2 casas decimais
         converted_amount = round(req.amount * rate, 2)
-        return {"converted": converted_amount}
+        return {"converted": converted_amount, "rate": rate}
     else:
         return {"error": "Currency not found or API error"}
