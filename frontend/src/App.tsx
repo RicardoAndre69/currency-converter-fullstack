@@ -1,19 +1,42 @@
-import { useState } from "react";
-
-const api = (path: string, options?: RequestInit) =>
-  fetch(`${import.meta.env.VITE_API_URL}${path}`, options);
+import { useEffect, useState } from "react";
+import { api } from "./api";
+import HistoryChart from "./HistoryChart";
 
 interface ConversionResponse {
   converted?: number;
   error?: string;
 }
 
+interface Currency {
+  code: string;
+  name: string;
+}
+
+interface CurrenciesResponse {
+  currencies: Currency[];
+}
+
 function App() {
   const [base, setBase] = useState<string>("USD");
-  const [target, setTarget] = useState<string>("EUR");
+  const [target, setTarget] = useState<string>("BRL");
   const [amount, setAmount] = useState<number>(1);
   const [result, setResult] = useState<string | number>("");
+  const [currencies, setCurrencies] = useState<Currency[]>([]);
 
+  useEffect(() => {
+    const loadCurrencies = async () => {
+      try {
+        const res = await api("/currencies");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data: CurrenciesResponse = await res.json();
+        setCurrencies(data.currencies);
+      } catch (err) {
+        console.error(err);
+        setResult("Could not load currencies");
+      }
+    };
+    loadCurrencies();
+  }, []);
 
   const convert = async () => {
     try {
@@ -29,22 +52,35 @@ function App() {
     }
   };
 
+  const swap = () => {
+    setBase(target);
+    setTarget(base);
+  };
+
   return (
     <div className="container">
       <h1>Currency Converter</h1>
+
       <label>Base currency:</label>
-      <input
-        value={base}
-        onChange={(e) => setBase(e.target.value.toUpperCase())}
-        placeholder="Base currency"
-      />
-      
+      <select value={base} onChange={(e) => setBase(e.target.value)}>
+        {currencies.map((c) => (
+          <option key={c.code} value={c.code}>
+            {c.code} – {c.name}
+          </option>
+        ))}
+      </select>
+
+      <button type="button" onClick={swap}>⇄</button>
+
       <label>Target currency:</label>
-      <input
-        value={target}
-        onChange={(e) => setTarget(e.target.value.toUpperCase())}
-        placeholder="Target currency"
-      />
+      <select value={target} onChange={(e) => setTarget(e.target.value)}>
+        {currencies.map((c) => (
+          <option key={c.code} value={c.code}>
+            {c.code} – {c.name}
+          </option>
+        ))}
+      </select>
+
       <label>Amount:</label>
       <input
         type="number"
@@ -54,6 +90,7 @@ function App() {
       />
       <button onClick={convert}>Convert</button>
       <p>Result: {result}</p>
+      <HistoryChart base={base} target={target} />
     </div>
   );
 }
